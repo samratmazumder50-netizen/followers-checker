@@ -1,4 +1,5 @@
 
+
 name: Build Followers Checker APK
 
 on:
@@ -34,14 +35,44 @@ jobs:
       - name: Create Android project
         run: flutter create --platforms=android .
 
-      - name: Set up Android SDK 36
+      - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
           packages: 'platforms;android-36'
 
-      - name: Configure compile SDK
+      - name: Force compile SDK 36
         run: |
-          sed -i 's/flutter.compileSdkVersion/36/g' android/app/build.gradle*
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          files = [
+              Path("android/app/build.gradle"),
+              Path("android/app/build.gradle.kts")
+          ]
+
+          found = False
+
+          for path in files:
+              if path.exists():
+                  content = path.read_text()
+                  content, count = re.subn(
+                      r'(?m)^(\s*compileSdk(?:Version)?\s*=?\s*)(?:flutter\.compileSdkVersion|\d+)',
+                      r'\g<1>36',
+                      content
+                  )
+                  path.write_text(content)
+                  print(path, "updated:", count)
+                  if count:
+                      found = True
+
+          if not found:
+              raise SystemExit("Could not find compileSdk setting")
+
+          PY
+
+      - name: Check SDK configuration
+        run: grep -n "compileSdk" android/app/build.gradle*
 
       - name: Install dependencies
         run: flutter pub get
