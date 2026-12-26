@@ -30,6 +30,13 @@ jobs:
       - name: Prepare Android
         run: flutter create --platforms=android .
 
+      - name: Install Android SDK 36
+        run: sdkmanager "platforms;android-36"
+
+      - name: Update compile SDK
+        run: |
+          sed -i 's/flutter.compileSdkVersion/36/g' android/app/build.gradle*
+      
       - name: Install dependencies
         run: flutter pub get
 
